@@ -1,0 +1,63 @@
+# =============================================================================
+# Cloud Removal (Pix2Pix) — Training Configuration
+# Phase 3, Step 4 | Resolute Satellite Image Enhancement
+# =============================================================================
+# All paths are RELATIVE to the ml-service/ directory.
+# =============================================================================
+
+# ── Data ─────────────────────────────────────────────────────────────────────
+data:
+  dataset_root: "../dataset/cloud_removal"    # Contains train/ and val/ subdirs
+  metadata_csv: "../dataset/cloud_removal/metadata.csv"
+  patch_size: 256                              # Resize all images to 256×256
+  num_workers: 2                               # DataLoader worker processes
+
+# ── Model ────────────────────────────────────────────────────────────────────
+model:
+  name: "Pix2Pix"
+  generator:
+    in_channels: 3          # RGB cloudy input
+    out_channels: 3         # RGB clear output
+  discriminator:
+    in_channels: 6          # Concatenated input (3) + target/generated (3)
+
+# ── Training ─────────────────────────────────────────────────────────────────
+training:
+  epochs: 200
+  batch_size: 4               # Reduced for GTX 1650 (4GB VRAM)
+  lr_g: 0.0002              # Generator learning rate (Adam)
+  lr_d: 0.0002              # Discriminator learning rate (Adam)
+  beta1: 0.5                # Adam beta1 — standard for GAN training stability
+  beta2: 0.999              # Adam beta2
+
+  # Loss weights
+  lambda_L1: 100             # L1 (pixel-wise reconstruction) weight
+  lambda_adv: 1              # Adversarial (BCE) loss weight
+
+  # Learning-rate scheduler
+  scheduler:
+    type: "CosineAnnealingLR"
+    T_max: 200               # Should equal epochs for full cosine cycle
+    eta_min: 0.000001         # Minimum LR at end of schedule
+
+# ── Checkpointing ────────────────────────────────────────────────────────────
+checkpointing:
+  save_dir: "../models_checkpoints/cloud_removal"
+  save_every: 10             # Save named checkpoint every N epochs
+  keep_last: 5               # Retain only the last N checkpoints on disk
+
+# ── Logging ──────────────────────────────────────────────────────────────────
+logging:
+  log_dir: "./logs/cloudremoval"
+  log_every: 50              # Print metrics every N training steps
+  sample_every: 5            # Generate visual samples every N epochs
+
+# ── Weights & Biases ─────────────────────────────────────────────────────────
+wandb:
+  enabled: false              # Set true to enable wandb logging
+  project: "resolute-cloud-removal"
+  entity: null                # Uses default wandb entity
+
+# ── Device & Reproducibility ─────────────────────────────────────────────────
+device: "cuda"               # "cuda" or "cpu"
+seed: 42

@@ -1,0 +1,21 @@
+{
+  "name": "resolute-backend",
+  "version": "1.0.0",
+  "description": "Node.js backend for the Resolute GAN-based satellite image enhancement pipeline. Proxies image uploads to the Python FastAPI ML service.",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.0",
+    "express": "^4.21.0",
+    "form-data": "^4.0.0",
+    "multer": "^1.4.5-lts.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  }
+}

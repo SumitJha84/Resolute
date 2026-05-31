@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resolute — GAN-Based Satellite Image Enhancement System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Global ─────────────────────────────────────────────────── */
+    :root {
+      --brand: #3b82f6;
+      --brand-dark: #1e40af;
+      --accent: #10b981;
+      --bg: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --card: #f8fafc;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.6;
+      font-size: 11pt;
+    }
+
+    /* ── Print settings ────────────────────────────────────────── */
+    @page {
+      size: A4;
+      margin: 18mm 20mm 18mm 20mm;
+    }
+    @media print {
+      body { font-size: 10pt; }
+      .page-break { page-break-before: always; }
+      .no-print { display: none; }
+      .cover { min-height: 100vh; }
+    }
+
+    /* ── Cover Page ────────────────────────────────────────────── */
+    .cover {
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      min-height: 95vh; text-align: center; padding: 60px 40px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #fff; border-radius: 0;
+    }
+    .cover h1 {
+      font-size: 42pt; font-weight: 900; letter-spacing: -1px;
+      background: linear-gradient(135deg, #60a5fa, #34d399);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 16px;
+    }
+    .cover .subtitle {
+      font-size: 14pt; font-weight: 500; color: #94a3b8;
+      max-width: 600px; margin-bottom: 40px;
+    }
+    .cover .meta {
+      font-size: 10pt; color: #64748b;
+      border-top: 1px solid #334155; padding-top: 20px; margin-top: 20px;
+    }
+    .cover .meta strong { color: #cbd5e1; }
+    .cover .badge {
+      display: inline-block; background: rgba(59,130,246,0.15);
+      color: #60a5fa; border: 1px solid rgba(59,130,246,0.3);
+      padding: 6px 18px; border-radius: 99px; font-size: 10pt;
+      font-weight: 600; margin-bottom: 30px;
+    }
+
+    /* ── Layout ─────────────────────────────────────────────────── */
+    .content { max-width: 750px; margin: 0 auto; padding: 40px 20px; }
+
+    /* ── Phase Header ──────────────────────────────────────────── */
+    .phase-header {
+      background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+      color: #fff; padding: 28px 32px; border-radius: 12px;
+      margin-bottom: 28px; margin-top: 8px;
+    }
+    .phase-header .phase-num {
+      font-size: 10pt; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 2px; opacity: 0.7; margin-bottom: 4px;
+    }
+    .phase-header h2 { font-size: 20pt; font-weight: 800; margin: 0; }
+    .phase-header p { font-size: 10pt; opacity: 0.85; margin-top: 8px; }
+
+    /* ── Section headings ──────────────────────────────────────── */
+    h3 {
+      font-size: 13pt; font-weight: 700; color: var(--brand-dark);
+      margin: 28px 0 12px; border-bottom: 2px solid var(--brand);
+      padding-bottom: 6px;
+    }
+    h4 { font-size: 11pt; font-weight: 700; margin: 18px 0 8px; color: var(--text); }
+
+    /* ── Paragraphs ────────────────────────────────────────────── */
+    p { margin-bottom: 10px; }
+    .muted { color: var(--muted); font-size: 10pt; }
+
+    /* ── Tables ─────────────────────────────────────────────────── */
+    table {
+      width: 100%; border-collapse: collapse; margin: 12px 0 20px;
+      font-size: 9.5pt;
+    }
+    th {
+      background: var(--brand); color: #fff; text-align: left;
+      padding: 8px 12px; font-weight: 700; font-size: 9pt;
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    tr:nth-child(even) td { background: var(--card); }
+    tr:last-child td { border-bottom: 2px solid var(--brand); }
+
+    /* ── Cards ──────────────────────────────────────────────────── */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 18px 22px; margin: 14px 0;
+      border-left: 4px solid var(--brand);
+    }
+    .card.green { border-left-color: var(--accent); }
+    .card.amber { border-left-color: #f59e0b; }
+    .card strong { color: var(--brand-dark); }
+
+    /* ── Bullet lists ──────────────────────────────────────────── */
+    ul, ol { margin: 8px 0 14px 20px; }
+    li { margin-bottom: 5px; }
+
+    /* ── Code blocks ───────────────────────────────────────────── */
+    code {
+      background: #f1f5f9; padding: 2px 6px; border-radius: 4px;
+      font-size: 9pt; font-family: 'Menlo', 'Consolas', monospace;
+      color: #0f172a;
+    }
+    pre {
+      background: #0f172a; color: #e2e8f0; padding: 16px 20px;
+      border-radius: 8px; margin: 12px 0; overflow-x: auto;
+      font-size: 9pt; line-height: 1.5;
+    }
+
+    /* ── Flow diagram ──────────────────────────────────────────── */
+    .flow {
+      display: flex; align-items: center; justify-content: center;
+      gap: 8px; margin: 20px 0; flex-wrap: wrap;
+    }
+    .flow-box {
+      background: var(--brand); color: #fff; padding: 10px 18px;
+      border-radius: 8px; font-weight: 700; font-size: 9.5pt;
+      text-align: center; min-width: 100px;
+    }
+    .flow-arrow { font-size: 16pt; color: var(--brand); font-weight: 700; }
+
+    /* ── Stats grid ────────────────────────────────────────────── */
+    .stats {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 12px; margin: 16px 0;
+    }
+    .stat {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px; text-align: center;
+    }
+    .stat .num {
+      font-size: 22pt; font-weight: 900;
+      background: linear-gradient(135deg, var(--brand), var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stat .label { font-size: 8.5pt; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+    /* ── Architecture diagram ──────────────────────────────────── */
+    .arch {
+      background: #0f172a; border-radius: 12px; padding: 24px;
+      margin: 16px 0; color: #e2e8f0; font-family: 'Menlo', monospace;
+      font-size: 9pt; line-height: 1.6; text-align: center;
+      overflow-x: auto;
+    }
+    .arch .highlight { color: #60a5fa; font-weight: 700; }
+    .arch .green { color: #34d399; font-weight: 700; }
+    .arch .yellow { color: #fbbf24; font-weight: 700; }
+
+    /* ── TOC ────────────────────────────────────────────────────── */
+    .toc {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 28px 32px; margin: 30px 0;
+    }
+    .toc h3 { border: none; margin-top: 0; }
+    .toc ol { list-style: none; margin: 0; padding: 0; }
+    .toc li {
+      padding: 8px 0; border-bottom: 1px dashed var(--border);
+      font-weight: 600; font-size: 10.5pt; display: flex;
+      align-items: center; gap: 10px;
+    }
+    .toc li:last-child { border-bottom: none; }
+    .toc .num {
+      background: var(--brand); color: #fff; width: 28px; height: 28px;
+      border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font-size: 9pt; font-weight: 800;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- COVER PAGE                                                        -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="cover">
+  <div class="badge">🛰️ Final Year Project Presentation</div>
+  <h1>Resolute</h1>
+  <p class="subtitle">
+    A GAN-Based Satellite Image Enhancement System for Cloud Removal and Super-Resolution on Sentinel-2 Imagery
+  </p>
+  <div class="meta">
+    <strong>Technology Stack:</strong> Python · PyTorch · FastAPI · Node.js · Express · React · Tailwind CSS<br/>
+    <strong>Data Source:</strong> Sentinel-2 via Google Earth Engine API<br/>
+    <strong>Hardware:</strong> Trained locally on 4 GB VRAM GPU (16 GB RAM)<br/><br/>
+    <strong>Date:</strong> March 2026
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- TABLE OF CONTENTS                                                  -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="content page-break">
+  <div class="toc">
+    <h3>Table of Contents</h3>
+    <ol>
+      <li><span class="num">1</span> Project Overview & Motivation</li>
+      <li><span class="num">2</span> Phase 1–2: Dataset Engineering & Pipeline Architecture</li>
+      <li><span class="num">3</span> Phase 3: ML Model Architectures & Training</li>
+      <li><span class="num">4</span> Phase 4: Pipeline Debugging & Multi-Year Generation</li>
+      <li><span class="num">5</span> Phase 5: Frontend Application & Backend Integration</li>
+      <li><span class="num">6</span> System Architecture (End-to-End)</li>
+      <li><span class="num">7</span> Key Metrics & Statistics</li>
+      <li><span class="num">8</span> Engineering Decisions & Trade-offs</li>
+      <li><span class="num">9</span> Future Work</li>
+    </ol>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- 1. PROJECT OVERVIEW                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="content page-break">
+  <h3>1. Project Overview & Motivation</h3>
+
+  <p>
+    Satellite imagery is the backbone of modern geospatial analysis — from urban planning and disaster response to agriculture monitoring and defense. However, two persistent problems degrade the usability of raw satellite data:
+  </p>
+
+  <div class="card">
+    <strong>Problem 1: Cloud Occlusion.</strong>
+    Approximately 67% of Earth's surface is covered by clouds at any given time (NASA). Clouds physically block the optical sensors on satellites like Sentinel-2, producing patches of unusable white pixels in the imagery.
+  </div>
+
+  <div class="card amber">
+    <strong>Problem 2: Spatial Resolution Limits.</strong>
+    Free public satellites (Sentinel-2) provide 10m/pixel resolution. Many applications (building detection, road mapping, crop health) require 2.5m/pixel or better — resolution only available from expensive commercial providers.
+  </div>
+
+  <div class="card green">
+    <strong>Our Solution: Resolute.</strong>
+    A two-stage GAN pipeline that (1) removes clouds using a <strong>Pix2Pix Conditional GAN</strong>, then (2) upscales the cloud-free image by 4× using <strong>SRGAN/ESRGAN</strong>. The entire system is trained on a custom dataset of Indian terrain and served through a full-stack web application.
+  </div>
+
+  <h4>Why is this hard?</h4>
+  <ul>
+    <li>Training GANs requires <strong>paired data</strong> — a cloudy image and its corresponding cloud-free ground truth of the <em>exact same location</em>.</li>
+    <li>No off-the-shelf dataset provides this for Indian terrain. We had to build the entire data pipeline from scratch using Google Earth Engine.</li>
+    <li>We trained locally on a <strong>4 GB VRAM GPU</strong>, requiring extreme memory optimization at every stage.</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- 2. PHASES 1-2: DATASET ENGINEERING                                 -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="content page-break">
+  <div class="phase-header">
+    <div class="phase-num">Phases 1 & 2</div>
+    <h2>Dataset Engineering & Pipeline Architecture</h2>
+    <p>Building a custom Sentinel-2 dataset with automated temporal pairing across India's diverse biomes.</p>
+  </div>
+
+  <h3>The Core Challenge</h3>
+  <p>
+    Pix2Pix GANs learn by comparing an input image (cloudy) to a ground truth (clear) of the <strong>exact same coordinates</strong>. We built an automated pipeline using the <strong>Google Earth Engine (GEE) API</strong> that finds temporally close satellite passes — one cloudy (20-70% cloud cover) and one clear (&lt;5% cloud cover) — within a terrain-specific time gap.
+  </p>
+
+  <h3>Data Collection Parameters</h3>
+  <table>
+    <tr><th>Parameter</th><th>Value</th></tr>
+    <tr><td><strong>Satellite</strong></td><td>Sentinel-2 (COPERNICUS/S2_SR_HARMONIZED)</td></tr>
+    <tr><td><strong>Patch Size</strong></td><td>3 km × 3 km (1500m buffer from center)</td></tr>
+    <tr><td><strong>Resolution</strong></td><td>10 meters per pixel</td></tr>
+    <tr><td><strong>Bands</strong></td><td>B4 (Red), B3 (Green), B2 (Blue), QA60 (Cloud Mask)</td></tr>
+    <tr><td><strong>Cloudy Target</strong></td><td>20% – 70% cloud cover</td></tr>
+    <tr><td><strong>Clear Target</strong></td><td>&lt; 5% cloud cover (ground truth)</td></tr>
+    <tr><td><strong>Temporal Gap</strong></td><td>14 – 45 days (terrain-dependent)</td></tr>
+    <tr><td><strong>Coverage</strong></td><td>13 locations × 4 years (2022–2025)</td></tr>
+  </table>
+
+  <h3>Stratified Sampling: The India Scope</h3>
+  <p>To prevent the GAN from memorizing a single terrain type, we carefully sampled across <strong>5 distinct Indian biomes</strong>:</p>
+  <table>
+    <tr><th>Biome</th><th>Locations</th><th>Temporal Gap</th><th>Why This Matters</th></tr>
+    <tr><td><strong>Urban</strong></td><td>Delhi, Jodhpur, Shimla, Mumbai</td><td>30 days</td><td>Dense grids, concrete, varied architecture</td></tr>
+    <tr><td><strong>Agriculture</strong></td><td>Ludhiana, Tezpur, Sangli</td><td>14 days</td><td>Rapidly changing crop colors, terracing</td></tr>
+    <tr><td><strong>Desert</strong></td><td>Jaisalmer, Rann of Kutch</td><td>45 days</td><td>Reflective sand, slow-changing terrain</td></tr>
+    <tr><td><strong>Forest/Mountain</strong></td><td>Western Ghats, Gulmarg</td><td>30 days</td><td>Alpine trees, tropical canopy, slopes</td></tr>
+    <tr><td><strong>Coast/Delta</strong></td><td>Chennai, Sundarbans</td><td>45 days</td><td>Water-land boundaries, mangrove deltas</td></tr>
+  </table>
+
+  <h3>Super-Resolution Dataset (Self-Supervised)</h3>
+  <p>
+    The SR dataset was derived from the cloud-free images using <strong>bicubic degradation at 4× scale</strong>. The original 10m images become the HR ground truth, and 4× downscaled versions (simulating 40m resolution) become the LR inputs.
+  </p>
+
+  <h3>Data Integrity: Preventing Leakage</h3>
+  <div class="card green">
+    <strong>Quarantine Zone:</strong> The train/val split was performed <em>once</em> at the Cloud Removal stage using <strong>relational grouping</strong> — if a clear image went to validation, all its associated cloudy variants from different dates followed. This same boundary was <em>strictly preserved</em> for the SR dataset. This prevents the sequential pipeline from seeing training data during validation, which would inflate metrics artificially.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- 3. PHASE 3: ML MODELS                                              -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="content page-break">
+  <div class="phase-header" style="background: linear-gradient(135deg, #7c3aed, #4f46e5);">
+    <div class="phase-num">Phase 3</div>
+    <h2>ML Model Architectures & Training</h2>
+    <p>PyTorch models engineered to run efficiently on a 4 GB VRAM GPU with robust crash recovery.</p>
+  </div>
+
+  <h3>Stage 1: Cloud Removal — Pix2Pix (Conditional GAN)</h3>
+  <table>
+    <tr><th>Component</th><th>Architecture</th><th>Purpose</th></tr>
+    <tr><td><strong>Generator</strong></td><td>U-Net (encoder-decoder with skip connections)</td><td>Preserves spatial hierarchies from the cloudy input while reconstructing clear pixels</td></tr>
+    <tr><td><strong>Discriminator</strong></td><td>70×70 PatchGAN</td><td>Evaluates local patch realism instead of the whole image — more memory efficient</td></tr>
+    <tr><td><strong>Loss</strong></td><td>Adversarial (BCE) + L1 Reconstruction</td><td>Combines perceptual realism with pixel-level accuracy</td></tr>
+  </table>
+
+  <h3>Stage 2: Super-Resolution — SRGAN</h3>
+  <table>
+    <tr><th>Component</th><th>Architecture</th><th>Purpose</th></tr>
+    <tr><td><strong>Generator</strong></td><td>Deep Residual Blocks + PixelShuffle (4×)</td><td>Learns to hallucinate high-frequency details from low-res input</td></tr>
+    <tr><td><strong>Pre-training</strong></td><td>SRResNet (Content Loss / MSE only)</td><td>Establishes a PSNR/SSIM baseline before adversarial training</td></tr>
+    <tr><td><strong>Fine-tuning</strong></td><td>SRGAN (Adversarial + VGG Perceptual)</td><td>Sharpens edges and adds natural texture at the cost of slight PSNR drop</td></tr>
+  </table>
+
+  <h3>Training Infrastructure</h3>
+  <table>
+    <tr><th>Feature</th><th>Implementation</th></tr>
+    <tr><td><strong>Config-Driven</strong></td><td>All hyperparameters in YAML files — fully reproducible experiments</td></tr>
+    <tr><td><strong>Crash Recovery</strong></td><td>Auto-resume from <code>latest.pth</code> — saves model weights, optimizer state, epoch, and LR scheduler</td></tr>
+    <tr><td><strong>OOM Safety</strong></td><td>Validation grids wrapped in try/except with <code>torch.cuda.empty_cache()</code></td></tr>
+    <tr><td><strong>Metrics</strong></td><td>PSNR, SSIM, LPIPS — logged to TensorBoard and Weights & Biases</td></tr>
+    <tr><td><strong>Scheduler</strong></td><td>CosineAnnealingLR for smooth learning rate decay</td></tr>
+    <tr><td><strong>Shared Blueprint</strong></td><td>Training scripts and FastAPI server import from the same <code>models/</code> module — zero version mismatch risk</td></tr>
+  </table>
+
+  <div class="flow">
+    <div class="flow-box">Cloudy Image</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-box" style="background:#7c3aed;">Pix2Pix GAN</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-box" style="background:#059669;">Cloud-Free</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-box" style="background:#7c3aed;">SRGAN (4×)</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-box" style="background:#059669;">Super-Resolved</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- 4. PHASE 4: DEBUGGING                                              -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="content page-break">
+  <div class="phase-header" style="background: linear-gradient(135deg, #d97706, #b45309);">
+    <div class="phase-num">Phase 4</div>
+    <h2>Pipeline Debugging & Multi-Year Generation</h2>
+    <p>Solving critical data bugs, 4× dataset expansion, and bulletproofing the training workflow.</p>
+  </div>
+
+  <h3>Critical Bugs Fixed</h3>
+
+  <div class="card amber">
+    <strong>Bug: "Pitch-Black" Images.</strong>
+    Raw Sentinel-2 reflectance values range 0–10,000. Land features sit at ~500–1500. When OpenCV mapped these to 8-bit (0–255), everything was crushed to near-zero pixels.<br/><br/>
+    <strong>Fix:</strong> Added server-side contrast stretching via <code>ee.Image.visualize(min=0, max=3000)</code> — Google's servers now perform the stretch <em>before</em> download.
+  </div>
+
+  <div class="card amber">
+    <strong>Bug: SR Dataset Corruption.</strong>
+    Running <code>generate_sr_dataset.py</code> before <code>format_dataset.py</code> caused the formatter to blindly upscale 64×64 images back to 256×256, destroying the degradation data.<br/><br/>
+    <strong>Fix:</strong> Established a strict execution order and documented it as a hard prerequisite.
+  </div>
+
+  <h3>Dataset Expansion: Temporal Augmentation</h3>
+  <p>
+    Transitioned from single-year to <strong>multi-year batch downloading</strong> (2022–2025). For the same 13 coordinates, the pipeline now iterates across 4 years, yielding <strong>4× more image pairs</strong> while forcing the GAN to learn permanent physical structures instead of seasonal memorization.
+  </p>
+
+  <h3>Training Bulletproofing</h3>
+  <ul>
+    <li><strong>Auto-resume:</strong> If training crashes, the script automatically searches for <code>latest.pth</code> and resumes from the exact epoch, optimizer state, and LR schedule.</li>
+    <li><strong>Old checkpoint purging:</strong> Before training on the corrected dataset, all old checkpoints from the "black image" era were deleted to prevent weight contamination.</li>
+    <li><strong>Batch size reduction:</strong> Reduced to fit 4 GB VRAM while maintaining gradient signal quality.</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- 5. PHASE 5: FRONTEND                                               -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="content page-break">
+  <div class="phase-header" style="background: linear-gradient(135deg, #059669, #047857);">
+    <div class="phase-num">Phase 5</div>
+    <h2>Frontend Application & Backend Integration</h2>
+    <p>React SPA with real-time upload progress, interactive before/after comparison, and full backend wiring.</p>
+  </div>
+
+  <h3>Tech Stack</h3>
+  <table>
+    <tr><th>Layer</th><th>Technology</th><th>Purpose</th></tr>
+    <tr><td>Bundler</td><td>Vite 6</td><td>Sub-second hot reload, dev proxy to Node</td></tr>
+    <tr><td>UI Framework</td><td>React 18</td><td>Component-based SPA</td></tr>
+    <tr><td>Styling</td><td>Tailwind CSS 3</td><td>Utility-first responsive design</td></tr>
+    <tr><td>Routing</td><td>react-router-dom v6</td><td>Client-side navigation with state passing</td></tr>
+    <tr><td>HTTP Client</td><td>Axios</td><td>Upload progress callbacks, AbortController</td></tr>
+    <tr><td>Upload UX</td><td>react-dropzone</td><td>Drag-and-drop with MIME/size validation</td></tr>
+    <tr><td>Comparison</td><td>react-compare-slider</td><td>Interactive before/after swipe slider</td></tr>
+    <tr><td>Notifications</td><td>react-hot-toast</td><td>Toast messages for success/error</td></tr>
+  </table>
+
+  <h3>User Flow</h3>
+  <div class="flow">
+    <div class="flow-box" style="background:#059669;">Home</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-box">Upload Image</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-box" style="background:#d97706;">Processing</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-box" style="background:#059669;">Results</div>
+  </div>
+
+  <ol>
+    <li><strong>Home:</strong> User drags a satellite image (PNG/JPEG/TIFF, max 50 MB). Validation fires instantly; invalid files get a toast error. Valid files show a thumbnail preview.</li>
+    <li><strong>Processing:</strong> Axios uploads the file with real-time progress (0–40%). The GAN pipeline runs on the backend (40–100% simulated). Auto-navigates to Results on success.</li>
+    <li><strong>Results:</strong> Interactive comparison slider (drag to compare original vs. enhanced). Toggle between slider and side-by-side views. Download the enhanced image with one click.</li>
+  </ol>
+
+  <h3>Core Components</h3>
+  <table>
+    <tr><th>Component</th><th>Key Features</th></tr>
+    <tr><td><strong>UploadArea</strong></td><td>Drag-and-drop, MIME validation, thumbnail preview, error toasts</td></tr>
+    <tr><td><strong>ProgressBar</strong></td><td>Animated bar, pulsing dot, stage labels, pipeline markers</td></tr>
+    <tr><td><strong>CompareSlider</strong></td><td>Glassmorphism handle, object-fit: contain, keyboard accessible</td></tr>
+    <tr><td><strong>ResultViewer</strong></td><td>Slider + side-by-side toggle, blob-based download, reset button</td></tr>
+  </table>
+
+  <h3>API Service Layer</h3>
+  <p>
+    The <code>api.js</code> module was built after auditing the actual Node backend contracts. A centralized Axios interceptor maps HTTP errors (400, 502, 504, 500) to user-friendly messages through a custom <code>ApiError</code> class. Client-side validation rejects bad files <em>before</em> wasting upload bandwidth.
+  </p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- 6. SYSTEM ARCHITECTURE                                             -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="content page-break">
+  <h3>6. System Architecture (End-to-End)</h3>
+
+  <div class="arch">
+    <pre style="background:transparent;color:inherit;margin:0;padding:0;text-align:left;">
+┌─────────────────────────────────────────────────────────────────────┐
+│                        <span class="highlight">REACT FRONTEND</span>  (:5173)                       │
+│   UploadArea → ProgressBar → ResultViewer (CompareSlider)          │
+│   api.js: uploadForEnhancement() → pollResult() → healthCheck()   │
+└───────────────────────────┬─────────────────────────────────────────┘
+                            │  POST /api/enhance (multipart/form-data)
+                            ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                     <span class="yellow">NODE.JS BACKEND</span>  (:3000)                         │
+│   Express + CORS + Multer (uploadValidator.js)                     │
+│   imageController.js → mlService.js → forwards to ML service      │
+│   Static serving: /outputs/* for enhanced images                   │
+└───────────────────────────┬─────────────────────────────────────────┘
+                            │  POST /enhance (file forwarding)
+                            ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                  <span class="green">PYTHON ML SERVICE</span>  (:8000)                          │
+│   FastAPI + PyTorch (CUDA / CPU)                                   │
+│   pipeline.py → Cloud Removal (Pix2Pix) → Super-Resolution (SRGAN)│
+│   Returns: { output_path, pipeline_device }                        │
+└─────────────────────────────────────────────────────────────────────┘</pre>
+  </div>
+
+  <h3>Why a Three-Service Architecture?</h3>
+  <div class="card">
+    <strong>Separation of Concerns.</strong> The React frontend handles only UI logic. The Node backend handles file validation, storage, and orchestration. The Python service owns the GPU-bound ML inference. This means: (1) the frontend can be deployed to a CDN, (2) the Node layer can be horizontally scaled, and (3) the ML service can run on a GPU-equipped machine independently.
+  </div>
+
+  <h3>7. Key Metrics & Statistics</h3>
+
+  <div class="stats">
+    <div class="stat"><div class="num">~430</div><div class="label">Image Pairs</div></div>
+    <div class="stat"><div class="num">13</div><div class="label">Locations</div></div>
+    <div class="stat"><div class="num">5</div><div class="label">Biome Types</div></div>
+    <div class="stat"><div class="num">4</div><div class="label">Years (2022–25)</div></div>
+    <div class="stat"><div class="num">4×</div><div class="label">SR Upscale Factor</div></div>
+    <div class="stat"><div class="num">4 GB</div><div class="label">GPU VRAM</div></div>
+  </div>
+
+  <table>
+    <tr><th>Metric</th><th>Cloud Removal</th><th>Super-Resolution</th></tr>
+    <tr><td><strong>Total Pairs</strong></td><td>~400–430</td><td>Derived from CR clear images</td></tr>
+    <tr><td><strong>Train Split</strong></td><td>~85% (~344 rows)</td><td>Same quarantined boundary</td></tr>
+    <tr><td><strong>Val Split</strong></td><td>~15% (~60 rows)</td><td>Same quarantined boundary</td></tr>
+    <tr><td><strong>Training Metrics</strong></td><td>PSNR, SSIM, LPIPS</td><td>PSNR, SSIM, LPIPS</td></tr>
+    <tr><td><strong>Logging</strong></td><td>TensorBoard + W&B</td><td>TensorBoard + W&B</td></tr>
+  </table>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- 8. ENGINEERING DECISIONS                                           -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="content page-break">
+  <h3>8. Key Engineering Decisions & Trade-offs</h3>
+
+  <h4>Q: Why restrict the dataset to India instead of global coordinates?</h4>
+  <p><strong>Scope and hardware optimization.</strong> A global model needs massive VRAM. By using stratified sampling across 5 Indian biomes (deserts, mountains, coastlines, urban, agriculture), we expose the GAN to extreme visual diversity using only ~430 pairs — a size trainable on a 4 GB GPU without sacrificing structural diversity.</p>
+
+  <h4>Q: Why temporal augmentation (multi-year)?</h4>
+  <p><strong>Preventing seasonal overfitting.</strong> Downloading the same coordinates across 2022–2025 forces the GAN to learn permanent physical structures (buildings, rivers) rather than memorizing seasonal lighting, shadows, or monsoon-era vegetation states.</p>
+
+  <h4>Q: Why is 3 km × 3 km the patch size?</h4>
+  <p><strong>Memory-friendly tiles.</strong> At 10m resolution, 3 km produces ~300×300 pixel images — large enough for spatial context but small enough that a batch of 8–16 tiles fits in 4 GB VRAM during training.</p>
+
+  <h4>Q: Why a U-Net Generator over a simple encoder-decoder?</h4>
+  <p><strong>Skip connections.</strong> In satellite imagery, high-frequency details (roads, building edges) must transfer directly from input to output. U-Net's skip connections bypass the bottleneck layer, preserving precise spatial information that would otherwise be lost during compression.</p>
+
+  <h4>Q: Why pre-train SRResNet before fine-tuning SRGAN?</h4>
+  <p><strong>Training stability.</strong> Directly training a GAN for super-resolution often causes mode collapse. Pre-training with pixel-wise MSE (SRResNet) gives the generator a solid starting point. Then adversarial fine-tuning (SRGAN) adds perceptual sharpness without destabilizing the learned pixel distribution.</p>
+
+  <h4>Q: Why simulate progress during GAN inference?</h4>
+  <p><strong>User trust.</strong> The backend processes synchronously — there's no real progress signal from the ML service. A frozen UI at "100% uploaded" makes users think the app crashed. The exponentially slowing animation communicates "work is happening" while the GPU runs inference.</p>
+
+  <h4>Q: Why client-side AND server-side file validation?</h4>
+  <p><strong>Defense in depth.</strong> Client-side rejects bad files <em>before</em> wasting bandwidth (UX). Server-side validation is the security boundary — it can't be bypassed by a crafted HTTP request. The tighter server limit (20 MB vs 50 MB client) is intentional for GPU constraints.</p>
+
+  <h3>9. Future Work</h3>
+  <ul>
+    <li><strong>Phase 6:</strong> Convert to asynchronous job processing — the backend returns a job ID immediately and the frontend polls for completion. This decouples upload from inference and allows multiple concurrent jobs.</li>
+    <li><strong>User Accounts:</strong> Add authentication and persistent job history so users can revisit past enhancements.</li>
+    <li><strong>Multispectral Visualization:</strong> Toggle individual Sentinel-2 bands (NIR, SWIR) and overlay cloud masks for advanced analysis.</li>
+    <li><strong>Model Scaling:</strong> Fine-tune on a larger GPU (8–16 GB) with larger batch sizes and explore attention-based architectures (SwinIR, HAT) for state-of-the-art SR quality.</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- BACK COVER                                                         -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="cover page-break" style="min-height: 60vh;">
+  <h1 style="font-size: 32pt;">Thank You</h1>
+  <p class="subtitle" style="font-size: 12pt;">
+    Questions & Discussion
+  </p>
+  <div class="meta" style="border-top: none; margin-top: 30px;">
+    <strong>Repository:</strong> Resolute/<br/>
+    <strong>Stack:</strong> Python · PyTorch · FastAPI · Node.js · Express · React · Tailwind CSS<br/>
+    <strong>Hardware:</strong> 4 GB GPU · 16 GB RAM · Local Training
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- PRINT INSTRUCTIONS (visible only on screen)                        -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div class="content no-print" style="text-align:center; padding: 40px; border-top: 2px dashed #e2e8f0; margin-top: 40px;">
+  <h3 style="border:none; margin:0 0 12px;">📄 How to Save as PDF</h3>
+  <p style="color: var(--muted); max-width: 500px; margin: 0 auto;">
+    Press <strong>Ctrl + P</strong> (or <strong>Cmd + P</strong> on Mac).<br/>
+    Set destination to <strong>"Save as PDF"</strong>.<br/>
+    Ensure <strong>"Background graphics"</strong> is checked.<br/>
+    Set margins to <strong>"Default"</strong> or <strong>"None"</strong>.<br/>
+    Click <strong>Save</strong>.
+  </p>
+</div>
+
+</body>
+</html>

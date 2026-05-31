@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ───────────── Base Layer Overrides ───────────── */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    @apply min-h-screen font-sans;
+  }
+
+  /* Smooth scrolling for the whole document */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Custom scrollbar for dark theme */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-gray-900;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-gray-700;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-gray-600;
+  }
+}
+
+/* ───────────── Component Layer ───────────── */
+@layer components {
+  /* Reusable glass-card for panels */
+  .glass-card {
+    @apply rounded-2xl border border-white/10 bg-white/5 p-6 shadow-xl backdrop-blur-md;
+  }
+
+  /* Primary CTA button */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 py-3
+           font-semibold text-white shadow-lg shadow-brand-600/25
+           transition-all duration-200
+           hover:bg-brand-500 hover:shadow-brand-500/30
+           focus:outline-none focus:ring-2 focus:ring-brand-400 focus:ring-offset-2 focus:ring-offset-gray-950
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* Secondary / outline button */
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-6 py-3
+           font-semibold text-gray-200
+           transition-all duration-200
+           hover:border-white/30 hover:bg-white/10
+           focus:outline-none focus:ring-2 focus:ring-brand-400 focus:ring-offset-2 focus:ring-offset-gray-950;
+  }
+}

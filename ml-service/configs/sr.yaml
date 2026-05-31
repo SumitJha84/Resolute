@@ -1,0 +1,76 @@
+# =============================================================================
+# Super-Resolution (SRGAN) — Training Configuration
+# Phase 3, Step 4 | Resolute Satellite Image Enhancement
+# =============================================================================
+# All paths are RELATIVE to the ml-service/ directory.
+# =============================================================================
+
+# ── Data ─────────────────────────────────────────────────────────────────────
+data:
+  train_dir: "../dataset/super_resolution/train"   # Contains hr/ and lr/ subdirs
+  val_dir: "../dataset/super_resolution/val"        # Contains hr/ and lr/ subdirs
+  hr_size: 256                                      # High-resolution patch size
+  lr_size: 64                                       # Low-resolution patch size (hr / scale)
+  num_workers: 2                                    # DataLoader worker processes
+
+# ── Model ────────────────────────────────────────────────────────────────────
+model:
+  name: "SRGAN"
+  in_channels: 3                # RGB input
+  out_channels: 3               # RGB output
+  num_residual_blocks: 16       # Number of residual blocks in generator
+  ngf: 64                       # Generator base feature count
+  upscale_factor: 4             # 4× super-resolution (64→256)
+  ndf: 64                       # Discriminator base feature count
+
+# ── Training ─────────────────────────────────────────────────────────────────
+training:
+  # Mode: "baseline" = content-loss-only SRResNet,
+  #        "gan"      = full SRGAN (adversarial + content + perceptual)
+  mode: "gan"
+
+  epochs: 200
+  batch_size: 4               # Reduced for GTX 1650 (4GB VRAM)
+
+  # Generator optimizer (Adam)
+  lr_g: 0.0001
+  # Discriminator optimizer (Adam)
+  lr_d: 0.0001
+  beta1: 0.9                    # Adam beta1
+  beta2: 0.999                  # Adam beta2
+
+  # Content loss type — only used as the pixel-wise component
+  loss: "L1"                    # "L1" (MAE) or "MSE"
+
+  # GAN Loss Weights (only used when mode=gan)
+  lambda_content: 1.0            # Content (pixel-wise) loss weight
+  lambda_adversarial: 0.001      # Adversarial loss weight
+  lambda_perceptual: 0.006       # VGG perceptual loss weight
+
+  # Learning-rate scheduler
+  scheduler:
+    type: "CosineAnnealingLR"
+    T_max: 200                  # Should equal epochs for full cosine cycle
+    eta_min: 0.000001            # Minimum LR at end of schedule
+
+# ── Checkpointing ────────────────────────────────────────────────────────────
+checkpointing:
+  save_dir: "../models_checkpoints/super_resolution"
+  save_every: 10                # Save named checkpoint every N epochs
+  keep_last: 5                  # Retain only the last N checkpoints on disk
+
+# ── Logging ──────────────────────────────────────────────────────────────────
+logging:
+  log_dir: "./logs/sr"
+  log_every: 50                 # Print metrics every N training steps
+  sample_every: 5               # Generate visual validation samples every N epochs
+
+# ── Weights & Biases ─────────────────────────────────────────────────────────
+wandb:
+  enabled: false                 # Set true to enable wandb logging
+  project: "resolute-super-resolution"
+  entity: null                   # Uses default wandb entity
+
+# ── Device & Reproducibility ─────────────────────────────────────────────────
+device: "cuda"                  # "cuda" or "cpu"
+seed: 42

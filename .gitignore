@@ -1,0 +1,44 @@
+# Python virtual environment
+ml-service/.venv/
+ml-service/__pycache__/
+ml-service/.pyre_configuration
+ml-service/pyrightconfig.json
+
+# Model checkpoints (too large for GitHub)
+models_checkpoints/
+
+# Dataset (167MB — host on Kaggle/Drive instead)
+dataset/
+
+# Node modules
+backend-node/node_modules/
+frontend/node_modules/
+
+# Frontend build
+frontend/dist/
+
+# Environment files
+backend-node/.env
+frontend/.env
+
+# Logs
+ml-service/logs/
+
+# Temp outputs
+ml-service/outputs/
+backend-node/uploads/
+backend-node/outputs/
+outputs/
+
+# Misc
+*.pyc
+enhanced_result.png
+backend-node/test.png
+
+# OS junk
+*.DS_Store
+Thumbs.db
+
+# Node crash logs
+npm-debug.log*
+yarn-error.log*
